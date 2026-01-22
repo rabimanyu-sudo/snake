@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Snake Game</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        h1 {
+            margin-top: 0;
+            text-shadow: 2px 2px #000;
+        }
+
+        #game-board {
+            border: 4px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.5);
+            background-color: #000;
+        }
+
+        #score-board {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .controls {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>SNAKE</h1>
+    <div id="score-board">Score: 0</div>
+    <canvas id="game-board" width="400" height="400"></canvas>
+    <div class="controls">Use <strong>Arrow Keys</strong> to move</div>
+
+    <script>
+        const canvas = document.getElementById('game-board');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score-board');
+
+        // Game Settings
+        const gridSize = 20; // Size of one square
+        const tileCount = canvas.width / gridSize;
+        let speed = 7; // Lower is slower
+
+        // Game State
+        let score = 0;
+        let xVelocity = 0;
+        let yVelocity = 0;
+        
+        // Snake (starts in middle)
+        let headX = 10;
+        let headY = 10;
+        const snakeParts = [];
+        let tailLength = 2;
+
+        // Apple
+        let appleX = 5;
+        let appleY = 5;
+
+        // Game Loop
+        function drawGame() {
+            changeSnakePosition();
+            
+            // Check for Game Over logic
+            let result = isGameOver();
+            if(result) {
+                return; 
+            }
+
+            clearScreen();
+            checkAppleCollision();
+            drawApple();
+            drawSnake();
+            drawScore();
+
+            setTimeout(drawGame, 1000 / speed);
+        }
+
+        function isGameOver() {
+            let gameOver = false;
+
+            // Walls
+            if (xVelocity === 0 && yVelocity === 0) return false; // Game hasn't started
+            if (headX < 0 || headX === tileCount || headY < 0 || headY === tileCount) {
+                gameOver = true;
+            }
+
+            // Self-collision
+            for (let part of snakeParts) {
+                if (part.x === headX && part.y === headY) {
+                    gameOver = true;
+                }
+            }
+
+            if (gameOver) {
+                ctx.fillStyle = "white";
+                ctx.font = "50px Courier New";
+                // Center the text
+                ctx.fillText("Game Over!", canvas.width / 6.5, canvas.height / 2);
+                ctx.font = "20px Courier New";
+                ctx.fillText("Refresh to play again", canvas.width / 4, canvas.height / 2 + 40);
+            }
+            return gameOver;
+        }
+
+        function drawScore() {
+            scoreElement.innerText = "Score: " + score;
+        }
+
+        function clearScreen() {
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function drawSnake() {
+            ctx.fillStyle = '#4CAF50'; // Green snake
+            for (let part of snakeParts) {
+                ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize - 2, gridSize - 2);
+            }
+
+            // Add new head position to parts
+            snakeParts.push({x: headX, y: headY}); 
+            
+            // Remove the tail end if snake isn't growing
+            while (snakeParts.length > tailLength) {
+                snakeParts.shift(); 
+            }
+
+            ctx.fillStyle = '#66ff66'; // Lighter head
+            ctx.fillRect(headX * gridSize, headY * gridSize, gridSize - 2, gridSize - 2);
+        }
+
+        function changeSnakePosition() {
+            headX = headX + xVelocity;
+            headY = headY + yVelocity;
+        }
+
+        function drawApple() {
+            ctx.fillStyle = 'red';
+            ctx.fillRect(appleX * gridSize, appleY * gridSize, gridSize - 2, gridSize - 2);
+        }
+
+        function checkAppleCollision() {
+            if (appleX === headX && appleY === headY) {
+                appleX = Math.floor(Math.random() * tileCount);
+                appleY = Math.floor(Math.random() * tileCount);
+                tailLength++;
+                score++;
+                // Increase speed slightly every 5 points
+                if(score % 5 === 0) speed++; 
+            }
+        }
+
+        document.body.addEventListener('keydown', keyDown);
+
+        function keyDown(event) {
+            // Prevent scrolling with arrow keys
+            if([37, 38, 39, 40].indexOf(event.keyCode) > -1) {
+                event.preventDefault();
+            }
+
+            // Up
+            if (event.keyCode == 38) {
+                if (yVelocity == 1) return; // Prevent reversing into self
+                yVelocity = -1;
+                xVelocity = 0;
+            }
+            // Down
+            if (event.keyCode == 40) {
+                if (yVelocity == -1) return;
+                yVelocity = 1;
+                xVelocity = 0;
+            }
+            // Left
+            if (event.keyCode == 37) {
+                if (xVelocity == 1) return;
+                yVelocity = 0;
+                xVelocity = -1;
+            }
+            // Right
+            if (event.keyCode == 39) {
+                if (xVelocity == -1) return;
+                yVelocity = 0;
+                xVelocity = 1;
+            }
+        }
+
+        drawGame();
+    </script>
+</body>
+</html>
